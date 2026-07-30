@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kotlin nativo :: Guía completa</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Inter:wght@400;500;600;700&display=swap');
+:root{
+  --bg:#1e1e2e; --bg-panel:#262638; --bg-code:#14141f; --text:#cdd6f4; --muted:#7f849c;
+  --blue:#89b4fa; --orange:#fab387; --green:#a6e3a1; --purple:#cba6f7; --red:#f38ba8; --border:#383850;
+  --mono:'JetBrains Mono',monospace; --sans:'Inter',sans-serif; --primary:var(--orange);
+}
+/* ---------- modo claro / oscuro ---------- */
+html[data-theme="light"]{
+  --bg:#eff1f5; --bg-panel:#ffffff; --bg-code:#e6e9ef; --text:#4c4f69; --muted:#6c6f85; --border:#ccd0da;
+  --blue:#1e66f5; --orange:#fe640b; --green:#40a02b; --purple:#8839ef; --red:#d20f39;
+  --teal:#179299; --pink:#ea76cb; --yellow:#df8e1d;
+}
+html[data-theme="light"] body{ background:var(--bg); color:var(--text); }
+html[data-theme="light"] .topbar{ background:rgba(239,241,245,.9); }
+html[data-theme="light"] ::selection{ color:#fff; }
+html[data-theme="light"] .code-block,html[data-theme="light"] .step-gutter{ background:var(--bg-code); }
+html[data-theme="light"] .hero::before{ opacity:.5; }
+
+/* theme toggle button */
+.theme-toggle{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:30px; height:30px; border-radius:50%; border:1px solid var(--border);
+  background:var(--bg-panel); color:var(--text); cursor:pointer; font-size:14px;
+  transition:transform .3s cubic-bezier(.16,1,.3,1),border-color .3s ease,background .3s ease;
+  flex-shrink:0;
+}
+.theme-toggle:hover{ border-color:var(--primary); transform:rotate(18deg) scale(1.08); }
+.theme-toggle:active{ transform:scale(.9); }
+
+/* ---------- hero ambient gradient ---------- */
+.hero{ position:relative; overflow:hidden; }
+.hero::before{
+  content:""; position:absolute; top:-120px; right:-80px; width:420px; height:420px;
+  background:radial-gradient(circle, var(--primary) 0%, transparent 68%);
+  opacity:.16; pointer-events:none; filter:blur(10px); z-index:-1;
+  transition:opacity .4s ease;
+}
+
+/* ---------- multicolor accent bar on tool/criteria cards ---------- */
+.tool-grid .tool-card,.criteria-grid .criteria-card{ border-top:2px solid var(--card-accent,var(--border)); }
+.tool-grid .tool-card:nth-child(4n+1),.criteria-grid .criteria-card:nth-child(6n+1){ --card-accent:var(--blue); }
+.tool-grid .tool-card:nth-child(4n+2),.criteria-grid .criteria-card:nth-child(6n+2){ --card-accent:var(--orange); }
+.tool-grid .tool-card:nth-child(4n+3),.criteria-grid .criteria-card:nth-child(6n+3){ --card-accent:var(--green); }
+.tool-grid .tool-card:nth-child(4n+4),.criteria-grid .criteria-card:nth-child(6n+4){ --card-accent:var(--purple); }
+.criteria-grid .criteria-card:nth-child(6n+5){ --card-accent:var(--pink,var(--red)); }
+.criteria-grid .criteria-card:nth-child(6n+6){ --card-accent:var(--yellow,var(--orange)); }
+
+@media (prefers-reduced-motion: reduce){ .theme-toggle{ transition:none; } }
+
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased;}
+::selection{background:var(--primary);color:#14141f;}
+::-webkit-scrollbar{width:10px;} ::-webkit-scrollbar-track{background:var(--bg);} ::-webkit-scrollbar-thumb{background:var(--border);border-radius:6px;}
+.wrap{max-width:920px;margin:0 auto;padding:0 24px;}
+.topbar{position:sticky;top:0;z-index:50;background:rgba(30,30,46,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);}
+.topbar-inner{max-width:920px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;font-family:var(--mono);font-size:13px;}
+.topbar-dots{display:flex;gap:7px;} .dot{width:11px;height:11px;border-radius:50%;}
+.dot.r{background:var(--red);} .dot.y{background:var(--orange);} .dot.g{background:var(--green);}
+.topbar-path{color:var(--muted);} .topbar-path b{color:var(--text);font-weight:500;}
+.switcher{display:flex;gap:8px;flex-wrap:wrap;padding:14px 24px 0;max-width:920px;margin:0 auto;}
+.switcher a{font-family:var(--mono);font-size:12px;padding:6px 13px;border:1px solid var(--border);border-radius:20px;color:var(--muted);text-decoration:none;transition:.15s;}
+.switcher a:hover{color:var(--text);border-color:var(--primary);}
+.switcher a.active{color:#14141f;background:var(--primary);border-color:var(--primary);font-weight:600;}
+.hero{padding:56px 0 40px;}
+.eyebrow{font-family:var(--mono);font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--primary);display:flex;align-items:center;gap:10px;margin-bottom:20px;}
+.eyebrow::before{content:"●";font-size:9px;}
+h1.title{font-family:var(--mono);font-weight:800;font-size:clamp(30px,5.5vw,48px);margin:0 0 18px;line-height:1.08;letter-spacing:-.01em;}
+h1.title .hl{color:var(--primary);}
+.subtitle{color:var(--muted);font-size:16.5px;max-width:580px;margin:0 0 30px;}
+.badge-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;}
+.badge{font-family:var(--mono);font-size:11.5px;color:var(--muted);border:1px solid var(--border);padding:5px 11px;border-radius:20px;}
+section{padding:52px 0;border-top:1px solid var(--border);}
+.sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:8px;}
+.sec-num{font-family:var(--mono);font-size:13px;color:var(--muted);border:1px solid var(--border);border-radius:5px;padding:2px 7px;}
+h2{font-family:var(--mono);font-size:clamp(21px,3vw,26px);margin:0;font-weight:700;letter-spacing:-.01em;}
+.sec-desc{color:var(--muted);max-width:620px;margin:14px 0 28px;font-size:15px;}
+.tool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;}
+.tool-card{border:1px solid var(--border);background:var(--bg-panel);border-radius:10px;padding:16px 18px;}
+.tool-card .tag{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--green);border:1px solid var(--green);border-radius:20px;padding:2px 9px;display:inline-block;margin-bottom:10px;}
+.tool-card h3{font-family:var(--mono);font-size:15px;margin:0 0 6px;}
+.tool-card p{color:var(--muted);font-size:13.5px;margin:0;}
+.steps{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--bg-panel);}
+.step{display:grid;grid-template-columns:44px 1fr;border-bottom:1px solid var(--border);}
+.step:last-child{border-bottom:none;}
+.step-gutter{background:var(--bg-code);color:var(--muted);font-family:var(--mono);font-size:12.5px;text-align:right;padding:16px 10px 16px 0;user-select:none;border-right:1px solid var(--border);}
+.step-body{padding:16px 20px;}
+.step-title{font-weight:600;margin:0 0 6px;font-size:15px;}
+.step-text{color:var(--muted);font-size:14.5px;margin:0;}
+.step-text code,p code,li code{font-family:var(--mono);background:var(--bg-code);color:var(--orange);padding:2px 6px;border-radius:4px;font-size:.88em;border:1px solid var(--border);}
+.code-block{background:var(--bg-code);border:1px solid var(--border);border-radius:8px;margin:14px 0 4px;overflow:hidden;}
+.code-block-head{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:11.5px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;}
+.copy-btn{font-family:var(--mono);font-size:11px;color:var(--muted);background:none;border:1px solid var(--border);border-radius:5px;padding:4px 9px;cursor:pointer;}
+.copy-btn:hover{color:var(--primary);border-color:var(--primary);}
+.code-block pre{margin:0;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:13.5px;}
+.code-block .c1{color:var(--purple);} .code-block .c2{color:var(--green);} .code-block .c3{color:var(--muted);}
+.callout{border:1px solid var(--border);border-left:3px solid var(--primary);background:var(--bg-panel);border-radius:8px;padding:14px 18px;margin:18px 0;font-size:14.5px;}
+.callout.warn{border-left-color:var(--red);}
+.callout b{font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;color:var(--primary);}
+.callout.warn b{color:var(--red);}
+.tabs{display:flex;gap:6px;margin-bottom:22px;border-bottom:1px solid var(--border);}
+.tab-btn{font-family:var(--mono);font-size:13px;color:var(--muted);background:none;border:none;padding:10px 6px;cursor:pointer;position:relative;margin-right:18px;}
+.tab-btn.active{color:var(--primary);}
+.tab-btn.active::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--primary);}
+.tab-panel{display:none;} .tab-panel.active{display:block;}
+.compare-table{width:100%;border-collapse:collapse;border:1px solid var(--border);border-radius:10px;overflow:hidden;font-size:13.8px;}
+.compare-table th,.compare-table td{padding:12px 14px;border-bottom:1px solid var(--border);border-right:1px solid var(--border);text-align:left;vertical-align:top;}
+.compare-table th{background:var(--bg-code);font-family:var(--mono);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);}
+.compare-table th.this-col{color:var(--primary);}
+.compare-table td:first-child{font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap;}
+.compare-table tr:last-child td{border-bottom:none;}
+.compare-table td:last-child,.compare-table th:last-child{border-right:none;}
+.compare-table td.win{color:var(--green);}
+@media (max-width:700px){ .compare-table{display:block;overflow-x:auto;} }
+.verdict-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;}
+.verdict-card{border:1px solid var(--border);background:var(--bg-panel);border-radius:10px;padding:16px 18px;}
+.verdict-card.yes{border-left:3px solid var(--green);} .verdict-card.no{border-left:3px solid var(--red);}
+.verdict-card h4{font-family:var(--mono);font-size:13.5px;margin:0 0 6px;}
+.verdict-card p{color:var(--muted);font-size:13.5px;margin:0;}
+footer{padding:36px 0 50px;border-top:1px solid var(--border);color:var(--muted);font-family:var(--mono);font-size:12.5px;text-align:center;}
+@media (max-width:640px){ .step{grid-template-columns:32px 1fr;} .hero{padding:44px 0 30px;} }
+
+
+/* ---------- casos prácticos ---------- */
+.usecase-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;}
+.usecase-card{border:1px solid var(--border);background:var(--bg-panel);border-radius:12px;padding:20px 22px;}
+.usecase-card .uc-tag{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--primary);border:1px solid var(--primary);border-radius:20px;padding:2px 10px;display:inline-block;margin-bottom:12px;}
+.usecase-card h3{font-family:var(--mono);font-size:15.5px;margin:0 0 8px;}
+.usecase-card p{color:var(--muted);font-size:13.8px;margin:0;}
+.usecase-card .why{margin-top:14px;padding-top:13px;border-top:1px dashed var(--border);font-size:13.3px;color:var(--text);}
+.usecase-card .why b{color:var(--primary);font-family:var(--mono);font-size:10.8px;text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:5px;}
+
+
+/* ---------- ejemplos reales (links) ---------- */
+.example-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;}
+.example-card{border:1px solid var(--border);background:var(--bg-panel);border-radius:10px;padding:16px 18px;text-decoration:none;display:block;transition:transform .35s cubic-bezier(.16,1,.3,1),box-shadow .35s ease,border-color .35s ease;}
+.example-card:hover{transform:translateY(-4px);border-color:var(--primary);box-shadow:0 14px 34px -18px rgba(0,0,0,.55);}
+.example-card .ex-name{font-family:var(--mono);font-size:14px;color:var(--text);font-weight:600;}
+.example-card .ex-name span{color:var(--primary);}
+.example-card .ex-desc{font-size:12.8px;color:var(--muted);margin-top:6px;}
+.example-card .ex-src{font-family:var(--mono);font-size:10.3px;color:var(--muted);margin-top:10px;opacity:.7;}
+
+/* ---------- scroll-reveal + hover motion ---------- */
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .8s cubic-bezier(.16,1,.3,1),transform .8s cubic-bezier(.16,1,.3,1);}
+.reveal.in-view{opacity:1;transform:none;}
+.hero{animation:heroIn .9s cubic-bezier(.16,1,.3,1) both;}
+@keyframes heroIn{from{opacity:0;transform:translateY(18px);}to{opacity:1;transform:none;}}
+h1.title .hl{background:linear-gradient(100deg,var(--primary) 30%,var(--text) 50%,var(--primary) 70%);background-size:220% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shine 5s linear infinite;}
+@keyframes shine{to{background-position:-220% center;}}
+.eyebrow::before{animation:pulseDot 1.8s ease-in-out infinite;}
+@keyframes pulseDot{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.35;transform:scale(.7);}}
+
+.tool-card,.compare-card,.verdict-card,.stat-card,.linkcard,.criteria-card,.scenario-row,.badge{
+  transition:transform .35s cubic-bezier(.16,1,.3,1),box-shadow .35s ease,border-color .35s ease;
+}
+.tool-card:hover,.compare-card:hover,.verdict-card:hover,.stat-card:hover,.linkcard:hover,.criteria-card:hover,.scenario-row:hover{
+  transform:translateY(-4px);
+  border-color:var(--primary);
+  box-shadow:0 14px 34px -18px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.02);
+}
+.badge:hover{transform:translateY(-2px);border-color:var(--primary);color:var(--text);}
+
+.switcher a{position:relative;overflow:hidden;}
+.switcher a::before{content:"";position:absolute;inset:0;background:var(--primary);opacity:0;transition:opacity .25s ease;z-index:-1;}
+.switcher a:hover{transform:translateY(-1px);}
+
+.copy-btn{transition:transform .2s ease,color .2s ease,border-color .2s ease;}
+.copy-btn:active{transform:scale(.92);}
+
+.step{position:relative;}
+.steps .step{animation:stepIn .6s cubic-bezier(.16,1,.3,1) both;}
+.steps .step:nth-child(1){animation-delay:.03s;} .steps .step:nth-child(2){animation-delay:.09s;}
+.steps .step:nth-child(3){animation-delay:.15s;} .steps .step:nth-child(4){animation-delay:.21s;}
+.steps .step:nth-child(5){animation-delay:.27s;}
+@keyframes stepIn{from{opacity:0;transform:translateX(-10px);}to{opacity:1;transform:none;}}
+
+.verdict-box{position:relative;overflow:hidden;}
+.verdict-box::after{
+  content:"";position:absolute;inset:-40%;
+  background:conic-gradient(from 0deg,transparent 0deg,rgba(137,180,250,.10) 60deg,transparent 140deg);
+  animation:rotateGlow 9s linear infinite;pointer-events:none;
+}
+@keyframes rotateGlow{to{transform:rotate(360deg);}}
+
+.stat-card .num{display:inline-block;}
+
+@media (prefers-reduced-motion: reduce){
+  .reveal,.hero,h1.title .hl,.eyebrow::before,.tool-card,.compare-card,.verdict-box::after,.steps .step{animation:none !important;transition:none !important;opacity:1 !important;transform:none !important;}
+}
+
+
+/* ---------- efectos especiales: orbes flotantes + partículas ---------- */
+.hero-orb{ position:absolute; border-radius:50%; filter:blur(50px); pointer-events:none; z-index:-1; }
+.hero-orb.o1{ width:280px; height:280px; background:radial-gradient(circle, var(--primary) 0%, transparent 70%); opacity:.25; top:-60px; left:60%; animation:orbFloat1 11s ease-in-out infinite; }
+.hero-orb.o2{ width:220px; height:220px; background:radial-gradient(circle, var(--green) 0%, transparent 70%); opacity:.16; bottom:-80px; left:10%; animation:orbFloat2 13s ease-in-out infinite; }
+@keyframes orbFloat1{ 0%,100%{ transform:translate(0,0); } 50%{ transform:translate(-30px,30px); } }
+@keyframes orbFloat2{ 0%,100%{ transform:translate(0,0); } 50%{ transform:translate(25px,-20px); } }
+
+.sparkle{ position:absolute; border-radius:50%; background:var(--primary); pointer-events:none; opacity:0; animation:sparkleFloat 6s ease-in infinite; }
+@keyframes sparkleFloat{
+  0%{ opacity:0; transform:translateY(0) scale(0); }
+  15%{ opacity:.9; transform:translateY(-10px) scale(1); }
+  85%{ opacity:.5; }
+  100%{ opacity:0; transform:translateY(-140px) scale(.4); }
+}
+
+@media (prefers-reduced-motion: reduce){
+  .hero-orb,.sparkle{ animation:none !important; }
+}
+
+
+/* ---------- buscador (Ctrl+F mejorado) ---------- */
+.search-btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:16px;border:1px solid var(--border);background:var(--bg-panel);color:var(--muted);cursor:pointer;font-family:var(--mono);font-size:11.5px;transition:border-color .2s ease,color .2s ease,transform .2s ease;}
+.search-btn:hover{border-color:var(--primary);color:var(--text);transform:translateY(-1px);}
+.search-btn kbd{border:1px solid var(--border);border-radius:4px;padding:0 5px;font-size:10px;}
+
+.search-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(3px);display:none;align-items:flex-start;justify-content:center;padding-top:12vh;z-index:300;}
+.search-overlay.open{display:flex;}
+.search-panel{width:min(560px,90vw);max-height:72vh;display:flex;flex-direction:column;background:var(--bg-panel);border:1px solid var(--border);border-radius:14px;box-shadow:0 30px 80px -20px rgba(0,0,0,.6);overflow:hidden;animation:panelIn .22s cubic-bezier(.16,1,.3,1);}
+@keyframes panelIn{from{opacity:0;transform:translateY(-10px) scale(.98);}to{opacity:1;transform:none;}}
+.search-input-row{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.search-input-row .si-icon{font-size:14px;opacity:.8;}
+.search-input-row input{flex:1;background:none;border:none;outline:none;color:var(--text);font-family:var(--sans);font-size:15px;min-width:0;}
+.search-input-row input::placeholder{color:var(--muted);}
+.search-esc{font-family:var(--mono);font-size:10.5px;color:var(--muted);border:1px solid var(--border);border-radius:5px;padding:2px 6px;flex-shrink:0;}
+.search-results{overflow-y:auto;padding:8px;}
+.search-group-label{font-family:var(--mono);font-size:10.3px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:10px 10px 4px;}
+.search-hit{display:block;padding:10px 12px;border-radius:8px;cursor:pointer;transition:background .12s ease;text-decoration:none;}
+.search-hit:hover,.search-hit.active{background:var(--bg-code);}
+.search-hit .sh-title{font-family:var(--mono);font-size:13px;color:var(--text);font-weight:600;}
+.search-hit .sh-snippet{font-size:12.3px;color:var(--muted);margin-top:3px;line-height:1.45;}
+.search-hit .sh-page{font-family:var(--mono);font-size:10px;color:var(--primary);margin-top:5px;}
+.search-empty{padding:28px 16px;text-align:center;color:var(--muted);font-size:13.5px;}
+.search-hint-text{padding:20px 16px;text-align:center;color:var(--muted);font-size:12.8px;font-family:var(--mono);}
+
+@keyframes flashPulse{0%,100%{box-shadow:0 0 0 0 rgba(137,180,250,0);}50%{box-shadow:0 0 0 7px rgba(137,180,250,.28);}}
+.search-target-flash{ animation:flashPulse 1.1s ease-in-out 2; border-radius:10px; }
+
+</style>
+</head>
+<body>
+<div class="search-overlay" id="searchOverlay" aria-hidden="true">
+  <div class="search-panel">
+    <div class="search-input-row">
+      <span class="si-icon">🔍</span>
+      <input id="searchInput" type="text" placeholder="Buscar tecnologia o palabra clave..." autocomplete="off">
+      <kbd class="search-esc">Esc</kbd>
+    </div>
+    <div class="search-results" id="searchResults"></div>
+  </div>
+</div>
+
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+    <div class="topbar-path"><b>kotlin-nativo</b> / guia.md</div><button class="search-btn" id="searchOpenBtn" type="button" aria-label="Buscar">🔍 <kbd>/</kbd></button><button class="theme-toggle" id="themeToggle" type="button" aria-label="Cambiar tema">🌙</button>
+  </div>
+</div>
+<div class="switcher">
+  <a href="comparativa-general.html">★ Comparativa</a>
+  <a href="flutter-guia.html">Flutter</a>
+  <a class="active" href="#">Kotlin nativo</a>
+  <a href="kmp-guia.html">Kotlin Multiplatform</a>
+  <a href="compose-multiplatform-guia.html">Compose Multiplatform</a>
+  <a href="pwa-guia.html">PWA</a>
+  <a href="react-native-guia.html">React Native</a>
+  <a href="swiftui-guia.html">SwiftUI</a>
+  <a href="dotnet-maui-guia.html">.NET MAUI</a>
+  <a href="ionic-guia.html">Ionic + Capacitor</a>
+</div>
+
+<div class="wrap">
+  <div class="hero">
+    <div class="hero-orb o1"></div>
+    <div class="hero-orb o2"></div>
+    <span class="sparkle" style="width:5px;height:5px;left:15%;top:70%;animation-delay:0s;"></span>
+    <span class="sparkle" style="width:7px;height:7px;left:35%;top:80%;animation-delay:1.3s;"></span>
+    <span class="sparkle" style="width:4px;height:4px;left:55%;top:65%;animation-delay:2.6s;"></span>
+    <span class="sparkle" style="width:6px;height:6px;left:75%;top:75%;animation-delay:3.9s;"></span>
+    <span class="sparkle" style="width:5px;height:5px;left:90%;top:60%;animation-delay:5.1s;"></span>
+    <div class="eyebrow">setup guide · 2 de 4</div>
+    <h1 class="title">Todo sobre <span class="hl">Kotlin nativo</span></h1>
+    <p class="subtitle">Instalación completa para desarrollo Android 100% nativo, primer proyecto, y cómo se compara contra Flutter, KMP y Compose Multiplatform.</p>
+    <div class="badge-row">
+      <span class="badge">JetBrains / Google · 2011</span>
+      <span class="badge">Lenguaje: Kotlin</span>
+      <span class="badge">Solo Android</span>
+      <span class="badge">UI: Jetpack Compose o XML</span>
+    </div>
+  </div>
+
+  <section id="requisitos" class="reveal">
+    <div class="sec-head"><span class="sec-num">01</span><h2>Requisitos previos</h2></div>
+    <p class="sec-desc">Kotlin viene incluido en Android Studio desde hace años: no hace falta instalarlo aparte.</p>
+    <div class="tool-grid">
+      <div class="tool-card"><span class="tag">obligatorio</span><h3>6–8 GB de disco</h3><p>Android Studio + SDK + un emulador.</p></div>
+      <div class="tool-card"><span class="tag">obligatorio</span><h3>8 GB de RAM</h3><p>16 GB si además corrés el emulador todo el tiempo.</p></div>
+      <div class="tool-card"><span class="tag">obligatorio</span><h3>JDK</h3><p>Android Studio trae uno embebido (JetBrains Runtime), no necesitás instalar Java aparte.</p></div>
+      <div class="tool-card"><span class="tag">opcional</span><h3>Git</h3><p>Para versionar el proyecto desde el día uno.</p></div>
+    </div>
+  </section>
+
+  <section id="instalacion" class="reveal">
+    <div class="sec-head"><span class="sec-num">02</span><h2>Instalar Android Studio</h2></div>
+    <p class="sec-desc">Es el único instalador que necesitás: trae el compilador de Kotlin, el SDK de Android y el emulador todo junto.</p>
+
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="win">Windows</button>
+      <button class="tab-btn" data-tab="mac">macOS</button>
+      <button class="tab-btn" data-tab="linux">Linux</button>
+    </div>
+
+    <div class="tab-panel active" data-panel="win">
+      <div class="steps">
+        <div class="step"><div class="step-gutter">01</div><div class="step-body">
+          <p class="step-title">Descargá el instalador</p>
+          <div class="code-block"><div class="code-block-head"><span>powershell</span><button class="copy-btn" data-copy="winget install Google.AndroidStudio">copiar</button></div><pre><span class="c1">winget</span> install Google.AndroidStudio</pre></div>
+        </div></div>
+        <div class="step"><div class="step-gutter">02</div><div class="step-body">
+          <p class="step-title">Setup Wizard</p>
+          <p class="step-text">Elegí instalación "Standard" para bajar el SDK y una imagen de sistema por defecto.</p>
+        </div></div>
+      </div>
+    </div>
+    <div class="tab-panel" data-panel="mac">
+      <div class="steps">
+        <div class="step"><div class="step-gutter">01</div><div class="step-body">
+          <p class="step-title">Descargá el instalador</p>
+          <div class="code-block"><div class="code-block-head"><span>terminal</span><button class="copy-btn" data-copy="brew install --cask android-studio">copiar</button></div><pre><span class="c1">brew</span> install --cask android-studio</pre></div>
+        </div></div>
+        <div class="step"><div class="step-gutter">02</div><div class="step-body">
+          <p class="step-title">Setup Wizard</p>
+          <p class="step-text">Instalación "Standard", aceptá los permisos de seguridad si macOS los pide.</p>
+        </div></div>
+      </div>
+    </div>
+    <div class="tab-panel" data-panel="linux">
+      <div class="steps">
+        <div class="step"><div class="step-gutter">01</div><div class="step-body">
+          <p class="step-title">Descomprimí y ejecutá</p>
+          <div class="code-block"><div class="code-block-head"><span>bash</span><button class="copy-btn" data-copy="cd /opt/android-studio/bin && ./studio.sh">copiar</button></div><pre><span class="c1">cd</span> /opt/android-studio/bin <span class="c3">&&</span> ./studio.sh</pre></div>
+        </div></div>
+        <div class="step"><div class="step-gutter">02</div><div class="step-body">
+          <p class="step-title">Librerías 32 bits</p>
+          <p class="step-text">Si el emulador no arranca: <code>sudo apt install libc6:i386 libncurses5:i386 libstdc++6:i386</code>.</p>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="callout"><b>tip</b>Andá a <em>Settings → Languages &amp; Frameworks → Kotlin</em> y confirmá que el plugin de Kotlin esté en su última versión — se actualiza aparte del propio Android Studio.</div>
+  </section>
+
+  <section id="proyecto" class="reveal">
+    <div class="sec-head"><span class="sec-num">03</span><h2>Crear y correr un proyecto</h2></div>
+    <div class="steps">
+      <div class="step"><div class="step-gutter">01</div><div class="step-body">
+        <p class="step-title">Nuevo proyecto</p>
+        <p class="step-text"><em>File → New → New Project</em> → elegí una plantilla, por ejemplo "Empty Activity" (usa Jetpack Compose por defecto en las versiones recientes).</p>
+      </div></div>
+      <div class="step"><div class="step-gutter">02</div><div class="step-body">
+        <p class="step-title">Configurá el proyecto</p>
+        <p class="step-text">Nombre, <code>com.tuempresa.miapp</code> como identificador de paquete, lenguaje <b>Kotlin</b> (ya viene marcado por defecto) y API mínima de Android.</p>
+      </div></div>
+      <div class="step"><div class="step-gutter">03</div><div class="step-body">
+        <p class="step-title">Corré la app</p>
+        <p class="step-text">Elegí un emulador o celular físico en la barra superior y apretá ▶ (Run) o <code>Shift+F10</code>.</p>
+      </div></div>
+    </div>
+  </section>
+
+  <section id="comparacion" class="reveal">
+    <div class="sec-head"><span class="sec-num">04</span><h2>Kotlin nativo frente a las otras tres</h2></div>
+    <p class="sec-desc">Comparación directa, tema por tema.</p>
+
+    <div style="overflow-x:auto;">
+    <table class="compare-table">
+      <tr><th></th><th>Flutter</th><th class="this-col">Kotlin nativo</th><th>KMP</th><th>Compose Multiplatform</th></tr>
+      <tr><td>Qué comparte</td><td>Lógica + UI</td><td class="win">Nada (por app)</td><td>Solo lógica</td><td>Lógica + UI</td></tr>
+      <tr><td>Plataformas</td><td>Android, iOS, web, desktop</td><td>Solo Android</td><td>Android, iOS, desktop, server</td><td>Android, iOS, desktop, web</td></tr>
+      <tr><td>Lenguaje</td><td>Dart</td><td class="win">Kotlin</td><td>Kotlin</td><td>Kotlin</td></tr>
+      <tr><td>Acceso a APIs</td><td>Via plugins/bridges</td><td class="win">Directo, sin capas</td><td>Directo en cada módulo nativo</td><td>Directo en Android; puente en iOS</td></tr>
+      <tr><td>Tamaño del binario</td><td>Más pesado</td><td class="win">El más liviano</td><td>Liviano</td><td>Medio</td></tr>
+      <tr><td>Curva si ya sabés Android</td><td>Alta (nuevo lenguaje y widgets)</td><td class="win">Cero</td><td>Baja</td><td>Baja</td></tr>
+      <tr><td>Mejor para</td><td>Apps nuevas multiplataforma</td><td class="win">App Android pura, máximo control</td><td>Sumar iOS reusando lógica</td><td>Compartir también la UI en Kotlin</td></tr>
+    </table>
+    </div>
+
+    <div class="callout">
+      <b>en criollo</b>
+      Kotlin nativo es la opción sin concesiones si tu producto es y va a seguir siendo solo Android. En el momento en que aparece iOS en el roadmap, conviene mirar KMP (para no reescribir la lógica) o directamente Flutter (si además querés compartir la UI desde cero).
+    </div>
+  </section>
+
+  <section id="cuando" class="reveal">
+    <div class="sec-head"><span class="sec-num">05</span><h2>¿Cuándo elegir Kotlin nativo?</h2></div>
+    <div class="verdict-grid">
+      <div class="verdict-card yes"><h4>✔ Elegilo si...</h4><p>Tu app es y va a seguir siendo solo Android, necesitás acceso total a APIs del sistema, o el equipo ya domina el ecosistema Android/Jetpack.</p></div>
+      <div class="verdict-card no"><h4>✘ Evitalo si...</h4><p>iOS está en el roadmap a corto o mediano plazo — ahí conviene arrancar directamente con KMP o Compose Multiplatform en vez de migrar después.</p></div>
+    </div>
+  </section>
+
+  <section id="casos" class="reveal">
+    <div class="sec-head"><span class="sec-num">06</span><h2>Casos prácticos</h2></div>
+    <p class="sec-desc">Dos escenarios reales donde Kotlin nativo sigue siendo la opción sin concesiones.</p>
+    <div class="usecase-grid">
+      <div class="usecase-card">
+        <span class="uc-tag">banca / fintech</span>
+        <h3>App bancaria con biometría y máxima seguridad</h3>
+        <p>Autenticación con huella/rostro vía BiometricPrompt, guardado de claves en el Keystore de Android, y cumplimiento estricto de políticas de seguridad del sistema operativo.</p>
+        <div class="why"><b>por qué Kotlin nativo</b>Acceso directo al Keystore y a BiometricPrompt sin capas de por medio, algo crítico cuando un bug de seguridad no es opcional de arreglar "después".</div>
+      </div>
+      <div class="usecase-card">
+        <span class="uc-tag">multimedia</span>
+        <h3>App de cámara con procesamiento de imagen en tiempo real</h3>
+        <p>Filtros, detección de objetos o edición de foto/video que necesita exprimir cada núcleo del procesador y la GPU del celular.</p>
+        <div class="why"><b>por qué Kotlin nativo</b>Acceso total a Camera2/CameraX y a la GPU sin overhead de un motor de renderizado intermedio, para el mejor rendimiento posible en un solo dispositivo.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="ejemplos" class="reveal">
+    <div class="sec-head"><span class="sec-num">07</span><h2>Ejemplos reales para inspirarte</h2></div>
+    <p class="sec-desc">Los recursos oficiales de Google con historias reales de apps Android hechas en Kotlin.</p>
+    <div class="example-grid">
+      <a class="example-card" href="https://developer.android.com/stories" target="_blank" rel="noopener">
+        <div class="ex-name">Developer Stories <span>→</span></div>
+        <div class="ex-desc">Historias oficiales de equipos que construyeron y escalaron sus apps sobre Android.</div>
+        <div class="ex-src">developer.android.com/stories</div>
+      </a>
+      <a class="example-card" href="https://developer.android.com/blog/categories/case-studies" target="_blank" rel="noopener">
+        <div class="ex-name">Case Studies del blog oficial <span>→</span></div>
+        <div class="ex-desc">Casos de estudio técnicos publicados directamente por el equipo de Android Developers.</div>
+        <div class="ex-src">developer.android.com/blog</div>
+      </a>
+      <a class="example-card" href="https://android-developers.googleblog.com" target="_blank" rel="noopener">
+        <div class="ex-name">Android Developers Blog <span>→</span></div>
+        <div class="ex-desc">El blog técnico oficial, con casos de uso reales de Kotlin y Jetpack en producción.</div>
+        <div class="ex-src">android-developers.googleblog.com</div>
+      </a>
+    </div>
+  </section>
+
+  <footer>developer.android.com — guía 2 de 9</footer>
+</div>
+
+<script>
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const scope = btn.closest('section');
+    const tab = btn.dataset.tab;
+    scope.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    scope.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    scope.querySelector('.tab-panel[data-panel="'+tab+'"]').classList.add('active');
+  });
+});
+document.querySelectorAll('.copy-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    navigator.clipboard.writeText(btn.dataset.copy).then(()=>{
+      const o = btn.textContent; btn.textContent='¡copiado!';
+      setTimeout(()=>{btn.textContent=o;},1400);
+    }).catch(()=>{});
+  });
+});
+
+// ---- scroll reveal ----
+(function(){
+  var els = document.querySelectorAll('.reveal');
+  if(!('IntersectionObserver' in window)){ els.forEach(function(e){e.classList.add('in-view');}); return; }
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(entry, i){
+      if(entry.isIntersecting){
+        var el = entry.target;
+        var delay = (el.dataset.revealIndex || 0) * 70;
+        setTimeout(function(){ el.classList.add('in-view'); }, delay);
+        io.unobserve(el);
+      }
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -60px 0px' });
+  els.forEach(function(el, i){ el.dataset.revealIndex = i % 4; io.observe(el); });
+})();
+
+// ---- animated stat counters ----
+(function(){
+  var nums = document.querySelectorAll('.stat-card .num');
+  if(!nums.length || !('IntersectionObserver' in window)) return;
+  var io2 = new IntersectionObserver(function(entries){
+    entries.forEach(function(entry){
+      if(!entry.isIntersecting) return;
+      var el = entry.target;
+      var raw = el.textContent.trim();
+      var match = raw.match(/-?\d+/);
+      if(match){
+        var target = parseInt(match[0], 10);
+        var prefix = raw.slice(0, match.index);
+        var suffix = raw.slice(match.index + match[0].length);
+        var dur = 900, start = null;
+        function step(ts){
+          if(!start) start = ts;
+          var p = Math.min((ts - start) / dur, 1);
+          var eased = 1 - Math.pow(1 - p, 3);
+          el.textContent = prefix + Math.round(target * eased) + suffix;
+          if(p < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      }
+      io2.unobserve(el);
+    });
+  }, { threshold: 0.4 });
+  nums.forEach(function(el){ io2.observe(el); });
+})();
+
+
+// ---- light / dark toggle ----
+(function(){
+  var btn = document.getElementById('themeToggle');
+  if(!btn) return;
+  function apply(theme){
+    document.documentElement.setAttribute('data-theme', theme);
+    btn.textContent = theme === 'light' ? '🌙' : '☀️';
+    btn.setAttribute('aria-label', theme === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro');
+  }
+  var current = document.documentElement.getAttribute('data-theme') || 'dark';
+  apply(current);
+  btn.addEventListener('click', function(){
+    current = current === 'light' ? 'dark' : 'light';
+    apply(current);
+  });
+})();
+
+
+// ---- buscador global (Ctrl+K / "/") ----
+(function(){
+  var PAGE_INDEX = [
+    {keywords:['flutter','dart','impeller','flutter doctor','flutter create','hot reload'], file:'flutter-guia.html', label:'Flutter'},
+    {keywords:['kotlin nativo','jetpack compose','biometric','camera2','android studio','empty activity'], file:'kotlin-nativo-guia.html', label:'Kotlin nativo'},
+    {keywords:['kmp','kotlin multiplatform','sharedlogic','iosapp','androidapp','ancp'], file:'kmp-guia.html', label:'Kotlin Multiplatform'},
+    {keywords:['compose multiplatform','cmp','skiko','share ui','composeapp','hot reload compose'], file:'compose-multiplatform-guia.html', label:'Compose Multiplatform'},
+    {keywords:['pwa','service worker','manifest','vite-plugin-pwa','lighthouse','progressive web app'], file:'pwa-guia.html', label:'PWA'},
+    {keywords:['react native','expo','metro','cocoapods','expo go','create-expo-app'], file:'react-native-guia.html', label:'React Native'},
+    {keywords:['swiftui','xcode','swift','apple design award','simulador','command line tools'], file:'swiftui-guia.html', label:'SwiftUI'},
+    {keywords:['.net maui','dotnet','maui','c#','xaml','visual studio','workload'], file:'dotnet-maui-guia.html', label:'.NET MAUI'},
+    {keywords:['ionic','capacitor','cap sync','ionic cli','webview','ionic start'], file:'ionic-guia.html', label:'Ionic + Capacitor'},
+    {keywords:['comparativa','todas contra todas','matriz','veredicto','ranking','recomendacion','recomendación'], file:'comparativa-general.html', label:'★ Comparativa'}
+  ];
+
+  var overlay = document.getElementById('searchOverlay');
+  var input = document.getElementById('searchInput');
+  var resultsBox = document.getElementById('searchResults');
+  var openBtn = document.getElementById('searchOpenBtn');
+  if(!overlay || !input || !resultsBox) return;
+
+  var currentFile = (location.pathname.split('/').pop() || 'index.html').split('#')[0];
+  var activeIndex = -1;
+
+  function openSearch(){
+    overlay.classList.add('open');
+    overlay.setAttribute('aria-hidden','false');
+    input.value = '';
+    resultsBox.innerHTML = '<div class="search-hint-text">Escribí al menos 2 letras — el nombre de una tecnología (ej. "expo", "xcode", "capacitor") o cualquier palabra del contenido.</div>';
+    setTimeout(function(){ input.focus(); }, 30);
+  }
+  function closeSearch(){
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden','true');
+  }
+
+  if(openBtn) openBtn.addEventListener('click', openSearch);
+  overlay.addEventListener('click', function(e){ if(e.target === overlay) closeSearch(); });
+
+  document.addEventListener('keydown', function(e){
+    var tag = (document.activeElement && document.activeElement.tagName) || '';
+    var typing = tag === 'INPUT' || tag === 'TEXTAREA';
+    if((e.key === '/' && !typing) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')){
+      e.preventDefault();
+      overlay.classList.contains('open') ? closeSearch() : openSearch();
+    } else if(e.key === 'Escape' && overlay.classList.contains('open')){
+      closeSearch();
+    } else if(overlay.classList.contains('open') && (e.key === 'ArrowDown' || e.key === 'ArrowUp')){
+      e.preventDefault();
+      var hits = resultsBox.querySelectorAll('.search-hit');
+      if(!hits.length) return;
+      activeIndex = e.key === 'ArrowDown' ? Math.min(activeIndex + 1, hits.length - 1) : Math.max(activeIndex - 1, 0);
+      hits.forEach(function(h,i){ h.classList.toggle('active', i === activeIndex); });
+      hits[activeIndex].scrollIntoView({block:'nearest'});
+    } else if(overlay.classList.contains('open') && e.key === 'Enter'){
+      var active = resultsBox.querySelector('.search-hit.active') || resultsBox.querySelector('.search-hit');
+      if(active) active.click();
+    }
+  });
+
+  function collectInPage(q){
+    var selector = '.tool-card,.usecase-card,.example-card,.verdict-card,.scenario-row,.stat-card,.criteria-card,.callout,.step,.compare-card,tr';
+    var nodes = document.querySelectorAll(selector);
+    var out = [];
+    nodes.forEach(function(el){
+      if(el.closest('.search-overlay')) return;
+      var text = el.textContent.replace(/\s+/g,' ').trim();
+      var idx = text.toLowerCase().indexOf(q);
+      if(idx === -1) return;
+      var section = el.closest('section');
+      var secH2 = section ? section.querySelector('.sec-head h2') : null;
+      var heading = el.querySelector('h3,h4,.step-title,.ex-name,b');
+      var title = heading ? heading.textContent.trim() : (secH2 ? secH2.textContent.trim() : 'Resultado');
+      var start = Math.max(0, idx - 40);
+      var snippet = (start > 0 ? '…' : '') + text.slice(start, idx + q.length + 60) + '…';
+      out.push({ title: title, section: secH2 ? secH2.textContent.trim() : '', snippet: snippet, el: el });
+    });
+    return out.slice(0, 8);
+  }
+
+  function collectCrossPage(q){
+    return PAGE_INDEX.filter(function(entry){
+      if(entry.file === currentFile) return false;
+      return entry.keywords.some(function(k){ return k.indexOf(q) !== -1 || q.indexOf(k) !== -1; })
+        || entry.label.toLowerCase().indexOf(q) !== -1;
+    }).slice(0, 6);
+  }
+
+  function render(q){
+    activeIndex = -1;
+    if(q.length < 2){
+      resultsBox.innerHTML = '<div class="search-hint-text">Escribí al menos 2 letras — el nombre de una tecnología (ej. "expo", "xcode", "capacitor") o cualquier palabra del contenido.</div>';
+      return;
+    }
+    var inPage = collectInPage(q);
+    var crossPage = collectCrossPage(q);
+    if(!inPage.length && !crossPage.length){
+      resultsBox.innerHTML = '<div class="search-empty">Sin resultados para "' + q.replace(/</g,'') + '".</div>';
+      return;
+    }
+    var html = '';
+    if(inPage.length){
+      html += '<div class="search-group-label">En esta página</div>';
+      inPage.forEach(function(r, i){
+        html += '<a class="search-hit" data-kind="inpage" data-idx="' + i + '">' +
+                  '<div class="sh-title">' + r.title + '</div>' +
+                  '<div class="sh-snippet">' + r.snippet + '</div>' +
+                  (r.section ? '<div class="sh-page">' + r.section + '</div>' : '') +
+                '</a>';
+      });
+      window.__searchInPageResults = inPage;
+    }
+    if(crossPage.length){
+      html += '<div class="search-group-label">Otras guías</div>';
+      crossPage.forEach(function(r, i){
+        html += '<a class="search-hit" data-kind="cross" data-idx="' + i + '">' +
+                  '<div class="sh-title">Ir a ' + r.label + ' →</div>' +
+                  '<div class="sh-page">' + r.file + '</div>' +
+                '</a>';
+      });
+      window.__searchCrossResults = crossPage;
+    }
+    resultsBox.innerHTML = html;
+
+    resultsBox.querySelectorAll('.search-hit').forEach(function(hit){
+      hit.addEventListener('click', function(){
+        var kind = hit.getAttribute('data-kind');
+        var idx = parseInt(hit.getAttribute('data-idx'), 10);
+        if(kind === 'inpage'){
+          var target = window.__searchInPageResults[idx].el;
+          closeSearch();
+          setTimeout(function(){
+            target.scrollIntoView({behavior:'smooth', block:'center'});
+            target.classList.add('search-target-flash');
+            setTimeout(function(){ target.classList.remove('search-target-flash'); }, 2300);
+          }, 60);
+        } else {
+          window.location.href = window.__searchCrossResults[idx].file;
+        }
+      });
+    });
+  }
+
+  input.addEventListener('input', function(){ render(input.value.trim().toLowerCase()); });
+})();
+
+</script>
+</body>
+</html>
